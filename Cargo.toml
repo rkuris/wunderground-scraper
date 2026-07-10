@@ -1,0 +1,18 @@
+[package]
+name = "wunderground-scraper"
+version = "0.1.0"
+edition = "2024"
+description = "Fetches Weather Underground PWS observations and publishes them to MQTT with Home Assistant discovery"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rumqttc = "0.24"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "signal"] }
+
+[profile.release]
+strip = true
+lto = true
