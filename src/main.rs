@@ -74,25 +74,25 @@ enum Units {
 }
 
 impl Units {
-    fn api_code(self) -> &'static str {
+    const fn api_code(self) -> &'static str {
         match self {
             Units::Imperial => "e",
             Units::Metric => "m",
         }
     }
-    fn temperature(self) -> &'static str {
+    const fn temperature(self) -> &'static str {
         match self {
             Units::Imperial => "°F",
             Units::Metric => "°C",
         }
     }
-    fn speed(self) -> &'static str {
+    const fn speed(self) -> &'static str {
         match self {
             Units::Imperial => "mph",
             Units::Metric => "km/h",
         }
     }
-    fn pressure(self) -> &'static str {
+    const fn pressure(self) -> &'static str {
         match self {
             Units::Imperial => "inHg",
             Units::Metric => "hPa",
@@ -251,7 +251,7 @@ impl Config {
             ),
             // Go stale if we miss ~3 fetches even though the service is up
             // (e.g. the Wunderground API is down or the station stops reporting).
-            "expire_after": self.args.interval * 3 + 60,
+            "expire_after": self.args.interval.saturating_mul(3).saturating_add(60),
             "device": {
                 "identifiers": [format!("wu_{}", self.station_slug)],
                 "name": format!("Wunderground {}", self.args.station_id),
@@ -260,17 +260,19 @@ impl Config {
                 "configuration_url": format!("https://www.wunderground.com/dashboard/pws/{}", self.args.station_id),
             },
         });
-        if let Some(dc) = def.device_class {
-            payload["device_class"] = dc.into();
-        }
-        if let Some(unit) = def.unit {
-            payload["unit_of_measurement"] = unit.into();
-        }
-        if let Some(icon) = def.icon {
-            payload["icon"] = icon.into();
-        }
-        if let Some(sc) = def.state_class {
-            payload["state_class"] = sc.into();
+        if let Some(obj) = payload.as_object_mut() {
+            if let Some(dc) = def.device_class {
+                obj.insert("device_class".to_owned(), dc.into());
+            }
+            if let Some(unit) = def.unit {
+                obj.insert("unit_of_measurement".to_owned(), unit.into());
+            }
+            if let Some(icon) = def.icon {
+                obj.insert("icon".to_owned(), icon.into());
+            }
+            if let Some(sc) = def.state_class {
+                obj.insert("state_class".to_owned(), sc.into());
+            }
         }
         payload
     }
@@ -321,8 +323,10 @@ fn cardinal(degrees: f64) -> &'static str {
         "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW",
         "NW", "NNW",
     ];
+    // rem_euclid(360.0) keeps the value in [0.0, 360.0), so the cast can't lose a sign
+    #[expect(clippy::cast_sign_loss)]
     let idx = ((degrees.rem_euclid(360.0) / 22.5) + 0.5).floor() as usize % 16;
-    DIRS[idx]
+    DIRS.get(idx).copied().unwrap_or("N")
 }
 
 async fn fetch_observation(http: &reqwest::Client, cfg: &Config) -> Result<Observation> {
@@ -422,7 +426,7 @@ async fn mqtt_event_task(mut eventloop: rumqttc::EventLoop, client: AsyncClient,
 
 fn summary(state: &Value) -> String {
     let fmt = |key: &str| match &state[key] {
-        Value::Null => "?".to_string(),
+        Value::Null => "?".to_owned(),
         v => v.to_string(),
     };
     format!(
@@ -473,7 +477,7 @@ async fn clear_retained(cfg: &Config) -> Result<()> {
                     }
                 }
                 Event::Incoming(Incoming::PubAck(_)) => {
-                    pending -= 1;
+                    pending = pending.saturating_sub(1);
                     if pending == 0 {
                         client.disconnect().await?;
                     }
@@ -548,7 +552,7 @@ async fn run_service(cfg: Arc<Config>) -> Result<()> {
                     Err(e) => eprintln!("fetch failed: {e:#}"),
                 }
             }
-            _ = shutdown_signal() => {
+            () = shutdown_signal() => {
                 println!("shutting down");
                 // Cleanly mark the device offline; the LWT only covers crashes.
                 let _ = client
