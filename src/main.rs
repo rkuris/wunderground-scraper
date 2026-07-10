@@ -14,7 +14,10 @@ const OBSERVATIONS_URL: &str = "https://api.weather.com/v2/pws/observations/curr
 const DEFAULT_API_KEY: &str = "e1f10a1e78da46f5b10a1e78da96f525";
 
 #[derive(Parser)]
-#[command(version, about = "Publish Weather Underground PWS observations to MQTT for Home Assistant")]
+#[command(
+    version,
+    about = "Publish Weather Underground PWS observations to MQTT for Home Assistant"
+)]
 struct Args {
     /// Weather Underground station ID
     #[arg(long, env = "WU_STATION_ID", default_value = "KCABRISB41")]

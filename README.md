@@ -1,5 +1,8 @@
 # wunderground-scraper
 
+[![CI](https://github.com/rkuris/wunderground-scraper/actions/workflows/ci.yml/badge.svg)](https://github.com/rkuris/wunderground-scraper/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A small Rust service that fetches current observations from a Weather
 Underground personal weather station (default: [KCABRISB41](https://www.wunderground.com/dashboard/pws/KCABRISB41))
 and publishes them to MQTT with Home Assistant discovery, so the station
@@ -98,3 +101,7 @@ launchctl load ~/Library/LaunchAgents/com.wunderground-scraper.plist
 
 Sensor values expire in Home Assistant after 3 missed fetch intervals, so a
 wedged upstream API shows up as `unavailable` rather than stale data.
+
+## License
+
+[MIT](LICENSE)
